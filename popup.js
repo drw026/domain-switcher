@@ -52,7 +52,7 @@ async function init() {
     current = null;
   }
   const usable = current && /^https?:$/.test(current.protocol);
-  const matching = usable ? findMatchingGroups(groups, current.origin) : [];
+  const matching = usable ? findMatchingGroups(groups, current) : [];
 
   if (!matching.length) {
     showMessage("Geen URL beschikbaar");
