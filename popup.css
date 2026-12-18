@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #6b7280;
+  --btn: #2563eb;
+  --btn-hover: #1d4ed8;
+  --btn-fg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1f22;
+    --fg: #e6e6e6;
+    --muted: #9ca3af;
+    --btn: #3b82f6;
+    --btn-hover: #60a5fa;
+  }
+}
+body {
+  margin: 0;
+  padding: 12px;
+  min-width: 200px;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+#buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.target {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--btn);
+  color: var(--btn-fg);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.target:hover { background: var(--btn-hover); }
+.target:disabled { opacity: .5; cursor: default; }
+.target .label { font-weight: 600; }
+.target .domain { font-size: 11px; opacity: .85; }
+#message { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+footer { margin-top: 10px; text-align: right; }
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}
