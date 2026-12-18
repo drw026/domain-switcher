@@ -10,9 +10,40 @@ function showMessage(text) {
   messageEl.hidden = false;
 }
 
+function createButton(target, tab, current) {
+  const origin = normalizeDomain(target.domain);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "target";
+
+  const label = document.createElement("span");
+  label.className = "label";
+  label.textContent = target.label || origin || "(zonder naam)";
+  const domain = document.createElement("span");
+  domain.className = "domain";
+  domain.textContent = origin || "ongeldig domein";
+  btn.append(label, domain);
+
+  const sameOrigin = origin === current.origin;
+  btn.disabled = !origin || sameOrigin;
+  if (sameOrigin) btn.title = "Je zit al op dit domein";
+
+  btn.addEventListener("click", async () => {
+    const newUrl = origin + current.pathname + current.search + current.hash;
+    await chrome.tabs.create({
+      url: newUrl,
+      index: tab.index + 1,
+      openerTabId: tab.id
+    });
+    window.close();
+  });
+
+  return btn;
+}
+
 async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const targets = await loadTargets();
+  const groups = await loadGroups();
 
   let current = null;
   try {
@@ -21,39 +52,27 @@ async function init() {
     current = null;
   }
   const usable = current && /^https?:$/.test(current.protocol);
-  if (!usable) {
-    showMessage("Deze pagina heeft geen http(s)-adres om om te zetten.");
+  const matching = usable ? findMatchingGroups(groups, current.origin) : [];
+
+  if (!matching.length) {
+    showMessage("Geen URL beschikbaar");
+    return;
   }
 
-  for (const target of targets) {
-    const origin = normalizeDomain(target.domain);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "target";
-
-    const label = document.createElement("span");
-    label.className = "label";
-    label.textContent = target.label || origin || "(zonder naam)";
-    const domain = document.createElement("span");
-    domain.className = "domain";
-    domain.textContent = origin || "ongeldig domein";
-    btn.append(label, domain);
-
-    const sameOrigin = usable && origin === current.origin;
-    btn.disabled = !usable || !origin || sameOrigin;
-    if (sameOrigin) btn.title = "Je zit al op dit domein";
-
-    btn.addEventListener("click", async () => {
-      const newUrl = origin + current.pathname + current.search + current.hash;
-      await chrome.tabs.create({
-        url: newUrl,
-        index: tab.index + 1,
-        openerTabId: tab.id
-      });
-      window.close();
-    });
-
-    buttonsEl.appendChild(btn);
+  const showHeadings = matching.length > 1;
+  for (const group of matching) {
+    const section = document.createElement("section");
+    section.className = "group";
+    if (showHeadings) {
+      const heading = document.createElement("h2");
+      heading.className = "group-name";
+      heading.textContent = group.name || "(naamloze groep)";
+      section.appendChild(heading);
+    }
+    for (const target of group.targets) {
+      section.appendChild(createButton(target, tab, current));
+    }
+    buttonsEl.appendChild(section);
   }
 }
 

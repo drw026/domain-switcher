@@ -85,3 +85,17 @@ button.remove {
 #status { min-height: 1.5em; margin: 12px 0 0; font-size: 13px; }
 #status.ok { color: var(--ok); }
 #status.error { color: var(--danger); }
+.group {
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.group-header {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.group-header .group-name { flex: 1; font-weight: 600; }
+.group .rows { margin-bottom: 8px; }
+button.danger { color: var(--danger); }
