@@ -99,3 +99,16 @@ button.remove {
 .group-header .group-name { flex: 1; font-weight: 600; }
 .group .rows { margin-bottom: 8px; }
 button.danger { color: var(--danger); }
+.row.matcher-row { grid-template-columns: 160px 1fr 36px; }
+select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+.section-title { margin: 20px 0 2px; font-size: 13px; font-weight: 600; }
+.section-hint { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
