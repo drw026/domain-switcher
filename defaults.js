@@ -1,7 +1,7 @@
-// Standaardknoppen. Worden gebruikt zolang je zelf nog niets hebt opgeslagen.
 const DEFAULT_TARGETS = [
-  { label: "Dev", domain: "http://localhost:3000" },
-  { label: "Staging", domain: "https://dtc-staging.bikkelhart.dev" }
+  { label: "Local", domain: "http://localhost" },
+  { label: "Staging", domain: "https://staging.domain.com" },
+  { label: "Production", domain: "https://www.domain.com" }
 ];
 
 async function loadTargets() {
@@ -9,7 +9,6 @@ async function loadTargets() {
   return Array.isArray(targets) && targets.length ? targets : DEFAULT_TARGETS;
 }
 
-// Maakt van "dtc-staging.bikkelhart.dev" of "localhost:3000/" een nette origin.
 function normalizeDomain(input) {
   let value = (input || "").trim();
   if (!value) return null;
