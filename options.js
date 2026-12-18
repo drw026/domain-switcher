@@ -1,4 +1,4 @@
-const rowsEl = document.getElementById("rows");
+const groupsEl = document.getElementById("groups");
 const statusEl = document.getElementById("status");
 
 function setStatus(text, kind) {
@@ -6,7 +6,7 @@ function setStatus(text, kind) {
   statusEl.className = kind || "";
 }
 
-function addRow(target = { label: "", domain: "" }) {
+function addRow(rowsEl, target = { label: "", domain: "" }) {
   const row = document.createElement("div");
   row.className = "row";
 
@@ -35,54 +35,121 @@ function addRow(target = { label: "", domain: "" }) {
   return row;
 }
 
-function render(targets) {
-  rowsEl.innerHTML = "";
-  targets.forEach(addRow);
+function addGroup(group = { name: "", targets: [] }) {
+  const card = document.createElement("section");
+  card.className = "group";
+
+  const header = document.createElement("div");
+  header.className = "group-header";
+
+  const name = document.createElement("input");
+  name.type = "text";
+  name.placeholder = "Groepsnaam, bijv. DTC Lease";
+  name.value = group.name || "";
+  name.className = "group-name";
+  name.addEventListener("input", () => name.classList.remove("invalid"));
+
+  const removeGroup = document.createElement("button");
+  removeGroup.type = "button";
+  removeGroup.className = "secondary danger";
+  removeGroup.textContent = "Groep verwijderen";
+  removeGroup.addEventListener("click", () => card.remove());
+
+  header.append(name, removeGroup);
+
+  const head = document.createElement("div");
+  head.className = "row head";
+  head.innerHTML = "<span>Label</span><span>Domein</span><span></span>";
+
+  const rowsEl = document.createElement("div");
+  rowsEl.className = "rows";
+
+  const addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.className = "secondary";
+  addBtn.textContent = "+ Knop toevoegen";
+  addBtn.addEventListener("click", () => {
+    addRow(rowsEl).querySelector(".label").focus();
+  });
+
+  card.append(header, head, rowsEl, addBtn);
+  groupsEl.appendChild(card);
+
+  const targets = Array.isArray(group.targets) ? group.targets : [];
+  if (targets.length) targets.forEach((t) => addRow(rowsEl, t));
+  else addRow(rowsEl);
+
+  return card;
+}
+
+function render(groups) {
+  groupsEl.innerHTML = "";
+  groups.forEach((g) => addGroup(g));
 }
 
 async function save() {
-  const targets = [];
-  let hasError = false;
+  const groups = [];
+  let invalidDomain = false;
+  let missingName = false;
 
-  for (const row of rowsEl.querySelectorAll(".row")) {
-    const labelInput = row.querySelector(".label");
-    const domainInput = row.querySelector(".domain");
-    const label = labelInput.value.trim();
-    const raw = domainInput.value.trim();
-    if (!label && !raw) continue; // lege regel overslaan
+  for (const card of groupsEl.querySelectorAll(".group")) {
+    const nameInput = card.querySelector(".group-name");
+    const name = nameInput.value.trim();
+    const targets = [];
 
-    const origin = normalizeDomain(raw);
-    if (!origin) {
-      domainInput.classList.add("invalid");
-      hasError = true;
+    for (const row of card.querySelectorAll(".row:not(.head)")) {
+      const labelInput = row.querySelector(".label");
+      const domainInput = row.querySelector(".domain");
+      const label = labelInput.value.trim();
+      const raw = domainInput.value.trim();
+      if (!label && !raw) continue; // lege regel overslaan
+
+      const origin = normalizeDomain(raw);
+      if (!origin) {
+        domainInput.classList.add("invalid");
+        invalidDomain = true;
+        continue;
+      }
+      domainInput.value = origin;
+      targets.push({ label: label || origin, domain: origin });
+    }
+
+    if (!name && !targets.length) continue; // lege groep overslaan
+    if (!name) {
+      nameInput.classList.add("invalid");
+      missingName = true;
       continue;
     }
-    domainInput.value = origin;
-    targets.push({ label: label || origin, domain: origin });
+    groups.push({ name, targets });
   }
 
-  if (hasError) {
+  if (invalidDomain) {
     setStatus("Eén of meer domeinen zijn ongeldig. Controleer de rood gemarkeerde velden.", "error");
     return;
   }
-  if (!targets.length) {
-    setStatus("Voeg minimaal één knop toe.", "error");
+  if (missingName) {
+    setStatus("Geef elke groep een naam.", "error");
+    return;
+  }
+  if (!groups.length || !groups.some((g) => g.targets.length)) {
+    setStatus("Voeg minimaal één groep met één knop toe.", "error");
     return;
   }
 
-  await chrome.storage.sync.set({ targets });
-  render(targets);
+  await chrome.storage.sync.set({ groups });
+  await chrome.storage.sync.remove("targets");
+  render(groups);
   setStatus("Opgeslagen.", "ok");
 }
 
-document.getElementById("add").addEventListener("click", () => {
-  addRow().querySelector(".label").focus();
+document.getElementById("add-group").addEventListener("click", () => {
+  addGroup().querySelector(".group-name").focus();
 });
 document.getElementById("save").addEventListener("click", save);
 document.getElementById("reset").addEventListener("click", async () => {
-  await chrome.storage.sync.remove("targets");
-  render(DEFAULT_TARGETS);
+  await chrome.storage.sync.remove(["groups", "targets"]);
+  render(DEFAULT_GROUPS);
   setStatus("Standaardinstellingen hersteld.", "ok");
 });
 
-loadTargets().then(render);
+loadGroups().then(render);

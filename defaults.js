@@ -1,12 +1,31 @@
-const DEFAULT_TARGETS = [
-  { label: "Local", domain: "http://localhost" },
-  { label: "Staging", domain: "https://staging.domain.com" },
-  { label: "Production", domain: "https://www.domain.com" }
+const DEFAULT_GROUPS = [
+  {
+    name: "Standaard",
+    targets: [
+      { label: "Local", domain: "http://localhost" },
+      { label: "Staging", domain: "https://staging.domain.com" },
+      { label: "Production", domain: "https://www.domain.com" }
+    ]
+  }
 ];
 
-async function loadTargets() {
-  const { targets } = await chrome.storage.sync.get("targets");
-  return Array.isArray(targets) && targets.length ? targets : DEFAULT_TARGETS;
+async function loadGroups() {
+  const { groups, targets } = await chrome.storage.sync.get(["groups", "targets"]);
+  if (Array.isArray(groups) && groups.length) return groups;
+
+  if (Array.isArray(targets) && targets.length) {
+    return [{ name: "Standaard", targets }];
+  }
+  return DEFAULT_GROUPS;
+}
+
+function findMatchingGroups(groups, origin) {
+  if (!origin) return [];
+  return groups.filter(
+    (group) =>
+      Array.isArray(group.targets) &&
+      group.targets.some((t) => normalizeDomain(t.domain) === origin)
+  );
 }
 
 function normalizeDomain(input) {
